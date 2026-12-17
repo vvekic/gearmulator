@@ -379,45 +379,68 @@ scrollbarhorizontal sliderbar {
 }
 
 /* Thumbnail. Never shrunk: a row with a long status line beside it would otherwise squeeze the
-   image into a sliver. The frame is the same size on every row whatever shape the art is, and
-   the picture is inset far enough inside it never to reach the corners: rounding the picture
-   itself would mean clipping it to the curve, and that goes through the clip-mask calls the
-   JUCE software renderer does not implement. A mount around it does the same job anywhere. */
+   image into a sliver. A square of the same size on every row, as the art is square now, with no
+   frame of its own: the pictures bring their own. A product without one, such as the bridge, leaves
+   the square empty so that the names still line up. Positioned, so the ROM dot can sit on its
+   corner. */
 .plugin-thumbnail {
+	position: relative;
 	flex: 0 0 auto;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	box-sizing: border-box;
 	width: 64dp;
-	height: 48dp;
-	padding: 4dp;
-	decorator: vertical-gradient( #202020 #161616 );
-	border: 1dp #343434;
-	border-radius: 6dp;
+	height: 64dp;
 }
 
-/* Whether the plugin has a ROM to boot (BUG-10495): green for one it booted, red for none. The
-   padding gives back what the wider border takes, so the picture stays where it is. */
-.plugin-thumbnail.rom-valid, .plugin-thumbnail.rom-missing {
-	border-width: 2dp;
-	padding: 3dp;
+/* Whether the plugin has a ROM to boot (BUG-10495): a red dot on the corner for none, an amber one
+   when this program is not allowed to look. Nothing for a ROM that is there, which is what most rows
+   are and needs no saying. An SVG rather than a box with round corners, which RmlUi draws as a
+   rounded square at this size: a white disc in a dark ring, the disc tinted and the ring, dark,
+   staying dark, so it stands apart from the picture. */
+.rom-dot {
+	display: none;
+	position: absolute;
+	top: -3dp;
+	right: -3dp;
+	width: 14dp;
+	height: 14dp;
+	image-color: #d24a4b;
 }
 
-.plugin-thumbnail.rom-valid {
-	border-color: #b5e853;
+.plugin-thumbnail.rom-missing .rom-dot, .plugin-thumbnail.rom-unreadable .rom-dot {
+	display: block;
 }
 
-.plugin-thumbnail.rom-missing {
-	border-color: #ac4142;
+.plugin-thumbnail.rom-unreadable .rom-dot {
+	image-color: #e8b04a;
 }
 
 /* Only the maxima are given, so the layout keeps the aspect the file has and fits it to
-   whichever side runs out first - a wide screenshot ends up with a band above and below it
-   rather than squashed into a shape it never had. */
+   whichever side runs out first. */
 .thumbnail-image {
-	max-width: 54dp;
-	max-height: 38dp;
+	max-width: 64dp;
+	max-height: 64dp;
+}
+
+/* A product without a picture keeps its square, empty. */
+.thumbnail-image.none {
+	display: none;
+}
+
+/* Rounds the corners of the picture like the rows and buttons around it. On the picture's own box
+   rather than the square it sits in, which the ROM dot hangs over the corner of. Clipping goes
+   through the clip mask, which the GPU renderers have and the JUCE software renderer does not:
+   there the picture stays square, which is all that is lost. Shrinks to the picture, so the
+   corners are the picture's whatever shape it is. */
+.thumbnail-clip {
+	display: flex;
+	overflow: hidden;
+	border-radius: 10dp;
+}
+
+#detail-thumbnail .thumbnail-clip {
+	border-radius: 18dp;
 }
 
 /* Plugin info */
@@ -938,18 +961,13 @@ scrollbarhorizontal sliderbar {
 	align-items: center;
 	justify-content: center;
 	flex: 0 0 auto;
-	box-sizing: border-box;
-	width: 160dp;
-	height: 120dp;
-	padding: 6dp;
-	decorator: vertical-gradient( #202020 #161616 );
-	border: 1dp #343434;
-	border-radius: 8dp;
+	width: 128dp;
+	height: 128dp;
 }
 
 #detail-thumbnail .thumbnail-image {
-	max-width: 146dp;
-	max-height: 106dp;
+	max-width: 128dp;
+	max-height: 128dp;
 }
 
 #detail-text {
@@ -996,6 +1014,11 @@ scrollbarhorizontal sliderbar {
 
 /* While a backup or a restore is running. Zipping a few hundred megabytes takes long enough
    that the buttons have to say so, rather than looking ready and doing nothing. */
+/* Open folder, beside Back up now. */
+#detail-data-open {
+	margin-right: 8dp;
+}
+
 #detail-data .dialog-button.disabled, #detail-data .dialog-button.disabled:hover {
 	color: #555;
 	background-color: #262626;
@@ -1319,6 +1342,163 @@ scrollbarhorizontal sliderbar {
 .changelog-tag.tag-imp {
 	color: #63c0f5;
 	border-color: #24506a;
+}
+
+/* ---------------------------------------------------------------- README */
+
+/* Positioned like the halves of the changelog page, for the same reason. */
+#readme-text {
+	position: absolute;
+	top: 54dp;
+	right: 12dp;
+	bottom: 12dp;
+	left: 12dp;
+	overflow-y: auto;
+	padding-right: 8dp;
+	font-size: 12dp;
+	color: #d2d2d2;
+}
+
+#readme-status {
+	font-size: 11dp;
+	color: #63c0f5;
+}
+
+/* What markdown::toRml makes of a README, one class per kind of Markdown. */
+.md-h1, .md-h2, .md-h3, .md-h4 {
+	display: block;
+	font-weight: bold;
+	color: #eaeaea;
+}
+
+.md-h1 {
+	font-size: 18dp;
+	margin: 2dp 0dp 8dp 0dp;
+}
+
+.md-h2 {
+	font-size: 15dp;
+	color: #b5e853;
+	margin: 16dp 0dp 6dp 0dp;
+	padding-bottom: 3dp;
+	border-bottom: 1dp #333333;
+}
+
+.md-h3 {
+	font-size: 13dp;
+	margin: 12dp 0dp 4dp 0dp;
+}
+
+.md-h4 {
+	font-size: 12dp;
+	margin: 10dp 0dp 4dp 0dp;
+}
+
+.md-p {
+	display: block;
+	margin: 0dp 0dp 8dp 0dp;
+}
+
+/* The marker hangs in the margin, so a long item wraps under its own text. */
+.md-li {
+	display: block;
+	position: relative;
+	padding-left: 18dp;
+	margin-bottom: 3dp;
+}
+
+.md-li .md-p {
+	margin: 0dp;
+}
+
+/* After a list as much space as after a paragraph. */
+.md-li + .md-p, .md-li + .md-table, .md-li + .md-pre, .md-li + .md-quote {
+	margin-top: 8dp;
+}
+
+.md-marker {
+	position: absolute;
+	top: 0dp;
+	left: 2dp;
+	color: #8e8e8e;
+}
+
+.md-strong {
+	font-weight: bold;
+	color: #eaeaea;
+}
+
+.md-em {
+	font-style: italic;
+}
+
+.md-code {
+	color: #d7a13b;
+}
+
+.md-pre {
+	display: block;
+	white-space: pre-wrap;
+	margin: 0dp 0dp 8dp 0dp;
+	padding: 6dp 8dp;
+	font-size: 11dp;
+	color: #d7a13b;
+	background-color: #1b1b1b;
+	border: 1dp #2a2a2a;
+}
+
+.md-link {
+	color: #63c0f5;
+	cursor: pointer;
+}
+
+.md-link:hover {
+	text-decoration: underline;
+}
+
+.md-quote {
+	display: block;
+	margin: 0dp 0dp 8dp 0dp;
+	padding-left: 10dp;
+	color: #999999;
+	border-left: 3dp #333333;
+}
+
+.md-hr {
+	display: block;
+	height: 1dp;
+	margin: 10dp 0dp;
+	background-color: #333333;
+}
+
+.md-table {
+	display: table;
+	width: 100%;
+	margin: 0dp 0dp 10dp 0dp;
+}
+
+.md-table tr {
+	display: table-row;
+}
+
+.md-table td {
+	display: table-cell;
+	padding: 3dp 6dp;
+	border-bottom: 1dp #262626;
+}
+
+.md-table td.md-th {
+	font-weight: bold;
+	color: #eaeaea;
+	border-bottom: 1dp #444444;
+}
+
+.md-center {
+	text-align: center;
+}
+
+.md-right {
+	text-align: right;
 }
 
 /* ---------------------------------------------------------------- preferences */
@@ -2144,4 +2324,40 @@ scrollbarhorizontal sliderbar {
 	decorator: vertical-gradient( #26262600 #26262600 );
 	background-color: #262626;
 	border-color: #333333;
+}
+
+/* ---------------------------------------------------------------- nothing to press yet
+
+   Preferences and Offline open pages that are built from the first catalog, and Select all has no
+   rows to tick until then: while it is on its way they do nothing, so they look it. Last in the file
+   so that no hover rule above lights them up again. Refresh, while one is running, the same. */
+.header-button.disabled, .header-button.disabled:hover, .header-button.busy:hover {
+	decorator: vertical-gradient( #252525 #1c1c1c );
+	border-color: #333333;
+	color: #555;
+	cursor: arrow;
+}
+
+.header-button.disabled .btn-icon, .header-button.disabled:hover .btn-icon,
+.header-button.busy .btn-icon, .header-button.busy:hover .btn-icon {
+	image-color: #555;
+}
+
+.select-all.disabled, .select-all.disabled:hover {
+	opacity: 0.5;
+	border-color: #333333;
+	color: #8e8e8e;
+	cursor: arrow;
+}
+
+/* ---------------------------------------------------------------- room at the end
+
+   Whatever scrolls ends with an empty element, so that scrolled to the end the last line has some
+   space under it and reads as the end rather than as cut off by the window. An element rather than
+   padding or a margin on the last child: RmlUi leaves both out of what can be scrolled to, which put
+   the last row flush against the bottom edge. */
+.scroll-end {
+	display: block;
+	flex: 0 0 auto;
+	height: 32dp;
 }

@@ -6,6 +6,7 @@
 #include <set>
 
 #include "changelogPage.h"
+#include "readmePage.h"
 #include "detailPage.h"
 #include "installerDataProvider.h"
 #include "offlinePage.h"
@@ -68,6 +69,9 @@ namespace pluginManager
 		juceRmlUi::RmlComponentConfig config;
 		config.includeDefaultTemplates = false;
 
+		// A README is text somebody else wrote, with arrows, dashes and names Roboto has no glyph for.
+		config.systemFallbackFonts = true;
+
 		m_rmlComponent = std::make_unique<juceRmlUi::RmlComponent>(*m_rmlInterfaces, m_dataProvider, "installer.rml", 1.0f,
 			nullptr, [](juceRmlUi::RmlComponent&, Rml::Context&) {}, config);
 	}
@@ -122,10 +126,15 @@ namespace pluginManager
 		m_login = std::make_unique<LoginDialog>(_doc);
 		m_detail = std::make_unique<DetailPage>(_doc, m_dataProvider, *m_rmlComponent);
 		m_changelog = std::make_unique<ChangelogPage>(_doc, *m_rmlComponent);
+		m_readme = std::make_unique<ReadmePage>(_doc, *m_rmlComponent);
 		m_tooltips = std::make_unique<juceRmlUi::Tooltips>(*m_rmlComponent, _doc);
 		m_pluginList = _doc.GetElementById("plugin-list");
 		m_formatToggles = _doc.GetElementById("format-toggles");
 		m_selectAll = _doc.GetElementById("select-all");
+
+		// No rows yet to tick.
+		if (m_selectAll)
+			m_selectAll->SetClass("disabled", true);
 
 		// Right-click, which RmlUi has no event of its own for.
 		if (m_pluginList)
@@ -191,9 +200,20 @@ namespace pluginManager
 			});
 		}
 
-		// Back to the product it was opened from, which is where it was asked for.
-		if (auto* back = m_changelog->getBackButton())
+		if (auto* readme = _doc.GetElementById("detail-readme"))
 		{
+			juceRmlUi::EventListener::Add(readme, Rml::EventId::Click, [this](Rml::Event&)
+			{
+				post([this] { showReadme(); });
+			});
+		}
+
+		// Back to the product it was opened from, which is where it was asked for.
+		for (auto* back : {m_changelog->getBackButton(), m_readme->getBackButton()})
+		{
+			if (!back)
+				continue;
+
 			juceRmlUi::EventListener::Add(back, Rml::EventId::Click, [this](Rml::Event&)
 			{
 				post([this] { showPage(Page::Detail); });
@@ -225,7 +245,17 @@ namespace pluginManager
 			});
 		}
 
-		if (auto* preferences = _doc.GetElementById("preferences-button"))
+		// Both open a page the first catalog builds, so they start out looking as dead as they are.
+		m_preferencesButton = _doc.GetElementById("preferences-button");
+		m_offlineButton = _doc.GetElementById("offline-button");
+
+		for (auto* button : {m_preferencesButton, m_offlineButton})
+		{
+			if (button)
+				button->SetClass("disabled", true);
+		}
+
+		if (auto* preferences = m_preferencesButton)
 		{
 			juceRmlUi::EventListener::Add(preferences, Rml::EventId::Click, [this](Rml::Event&)
 			{
@@ -240,7 +270,7 @@ namespace pluginManager
 			});
 		}
 
-		if (auto* offline = _doc.GetElementById("offline-button"))
+		if (auto* offline = m_offlineButton)
 		{
 			juceRmlUi::EventListener::Add(offline, Rml::EventId::Click, [this](Rml::Event&)
 			{
@@ -499,8 +529,11 @@ namespace pluginManager
 
 	void InstallerDocument::updateSelectAll() const
 	{
-		if (m_selectAll)
-			m_selectAll->SetInnerRML(everythingSelected() ? "Deselect all" : "Select all");
+		if (!m_selectAll)
+			return;
+
+		m_selectAll->SetInnerRML(everythingSelected() ? "Deselect all" : "Select all");
+		m_selectAll->SetClass("disabled", m_entries.empty());
 	}
 
 	void InstallerDocument::refreshInstalled()
@@ -759,6 +792,9 @@ namespace pluginManager
 			if (m_changelog && m_changelog->getPage())
 				m_changelog->getPage()->SetClass("open", _page == Page::Changelog);
 
+			if (m_readme && m_readme->getPage())
+				m_readme->getPage()->SetClass("open", _page == Page::Readme);
+
 			if (m_preferences && m_preferences->getPage())
 			{
 				if (_page == Page::Preferences)
@@ -830,6 +866,24 @@ namespace pluginManager
 		});
 
 		showPage(Page::Changelog);
+	}
+
+	void InstallerDocument::showReadme()
+	{
+		if (!m_pluginManager || !m_detail || !m_readme)
+			return;
+
+		const auto* product = m_pluginManager->getCatalog().findProduct(m_detail->getProductId());
+
+		if (!product)
+			return;
+
+		withDocument([&](Rml::ElementDocument&)
+		{
+			m_readme->show(*product, *m_pluginManager);
+		});
+
+		showPage(Page::Readme);
 	}
 
 	void InstallerDocument::rebuild(PluginManager& _pluginManager)
@@ -954,7 +1008,7 @@ namespace pluginManager
 			{
 				_heading->SetClass("collapsed", _folded);
 
-				for (auto* e = _heading->GetNextSibling(); e && !e->IsClassSet("plugin-category"); e = e->GetNextSibling())
+				for (auto* e = _heading->GetNextSibling(); e && !e->IsClassSet("plugin-category") && !e->IsClassSet("scroll-end"); e = e->GetNextSibling())
 					e->SetClass("folded", _folded);
 			};
 
@@ -998,6 +1052,9 @@ namespace pluginManager
 				++shown;
 			}
 
+			// Room under the last row, see .scroll-end. Taken away with the rows on the next rebuild.
+			container->AppendChild(_doc.CreateElement("div"))->SetClassNames("scroll-end");
+
 			// Once the rows are there to hide.
 			for (auto* heading : headings)
 				fold(heading, _pluginManager.getInstallPaths().isCollapsed(heading->GetAttribute<Rml::String>("category", "")));
@@ -1009,6 +1066,12 @@ namespace pluginManager
 
 			createPreferencesPage(_doc, _pluginManager);
 			createOfflinePage(_doc, _pluginManager);
+
+			if (m_preferencesButton)
+				m_preferencesButton->SetClass("disabled", !m_preferences);
+
+			if (m_offlineButton)
+				m_offlineButton->SetClass("disabled", !m_offline);
 		});
 
 		// A refresh can take the product being shown away with it - a team logout hides everything

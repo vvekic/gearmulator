@@ -100,6 +100,34 @@ Plugin Manager:
         tooltips of a plugin say "Update" too, like "Updates available" above
         them.
 
+- [Imp] The page of a plugin has a README button. It shows the README of the
+        plugin where there is one, with what it needs, the ROMs first of all,
+        and how to use it.
+
+- [Imp] The list of plugins shows up about three times as fast: the build
+        lists are now fetched from the server several at a time instead of
+        one after the other.
+
+- [Imp] The picture of a plugin is square, larger, has rounded corners and no
+        frame. A plugin without a ROM is marked with a red dot on its corner
+        instead of a red frame. A product without a picture, such as
+        DSPBridge, leaves the space empty.
+
+- [Fix] macOS: when the system did not let the Plugin Manager look into the
+        Documents folder, every plugin was marked as having no ROM. It is now
+        marked with an amber dot, and its tooltip says where to allow access.
+
+- [Imp] The page of a plugin has a button that opens its data folder in
+        Documents, where its ROMs, settings and skins are kept.
+
+- [Imp] While the list is loading, the buttons that cannot do anything yet,
+        Preferences, Offline and Select all, are shown disabled.
+
+- [Imp] Scrolling to the end of the list or of a page leaves some space under
+        the last line instead of stopping at the edge of the window.
+
+- [Imp] The donator login asks for the product folder in fewer words.
+
 2.2.30:
 
 Framework:

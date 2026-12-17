@@ -16,7 +16,9 @@ set(SOURCES
 	installedPlugins.cpp installedPlugins.h
 	loginFile.cpp loginFile.h
 	offlineFolder.cpp offlineFolder.h
+	parallel.h
 	log.cpp log.h
+	markdown.cpp markdown.h
 	platformUtils.cpp platformUtils.h
 	pluginInstaller.cpp pluginInstaller.h
 	pluginManager.cpp pluginManager.h

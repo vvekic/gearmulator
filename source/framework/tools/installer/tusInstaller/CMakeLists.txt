@@ -17,6 +17,7 @@ set(SOURCES
 	offlinePage.cpp offlinePage.h
 	pluginEntryController.cpp pluginEntryController.h
 	preferencesPage.cpp preferencesPage.h
+	readmePage.cpp readmePage.h
 	tickChip.h
 
 	resources/installer.rml
@@ -32,6 +33,7 @@ juce_add_binary_data(installerBinaryData SOURCES
 	# One white SVG per icon, tinted per state with image-color: a vector scales with the UI,
 	# and one file covers every colour a button puts it in.
 	resources/icons/icon_check.svg
+	resources/icons/icon_dot.svg
 	resources/icons/icon_downgrade.svg
 	resources/icons/icon_eye.svg
 	resources/icons/icon_folder.svg
